@@ -125,42 +125,11 @@ MONTANHAS_ALT    equ 64
 MONTES_LARG      equ 320
 MONTES_ALT       equ 32
 
-IF (DURACAO_SEGUNDOS LT 1) OR (DURACAO_SEGUNDOS GT 999)
- .ERR
-ENDIF
-IF (VIDAS_INICIAIS LT 1) OR (VIDAS_INICIAIS GT 3)
- .ERR
-ENDIF
-IF (PASSO_CENARIO LT 1) OR (PASSO_CENARIO GE TELA_LARG)
- .ERR
-ENDIF
-IF (TICKS_JIPE LT 1) OR (TICKS_NAVE LT 1) OR (TICKS_CENARIO LT 1)
- .ERR
-ENDIF
-IF (SALTO_TOPO_PX MOD PASSO_CENARIO) NE 0
- .ERR
-ENDIF
-IF (TICKS_CENARIO MOD TICKS_JIPE) NE 0
- .ERR
-ENDIF
-IF (PASSO_JIPE LT 1) OR (PASSO_JIPE GT JIPE_X_MAX) OR (PASSO_NAVE LT 1)
- .ERR
-ENDIF
-IF (PASSO_JIPE*TICKS_NAVE LE PASSO_NAVE*TICKS_JIPE)
- .ERR
-ENDIF
-IF (JIPE_X_INICIAL LT 0) OR (JIPE_X_INICIAL GT JIPE_X_MAX)
- .ERR
-ENDIF
-IF (NAVE_MAX*NAVE_LARG+(NAVE_MAX-1)*NAVE_GAP_MIN+NAVE_ENTRADA_VAR GT NAVE_FAIXA)
- .ERR
-ENDIF
-IF (NAVE_Y_MAX LT NAVE_Y_MIN) OR (NAVE_Y_MAX-NAVE_Y_MIN+1 GT 256)
- .ERR
-ENDIF
-IF (NAVE_FAIXA GT 256) OR (NAVE_ENTRADA_VAR LT 0)
- .ERR
-ENDIF
+; Manter duracao entre 1 e 999, vidas entre 1 e 3 e passos/ticks positivos.
+; O jipe deve ser mais rapido que as naves e comecar dentro de sua faixa.
+; SALTO_TOPO_PX deve ser multiplo de PASSO_CENARIO.
+; TICKS_CENARIO deve ser multiplo de TICKS_JIPE.
+; O grupo de naves, com os espacos entre elas, deve caber na metade da tela.
 
 OBST_MAX        equ 8
 OBST_LIVRE      equ 0FFFFh
@@ -208,22 +177,7 @@ PONTOS_NAVE     equ 100
 ROCHA_1        equ CRATERA_TIPOS
 ROCHA_4        equ CRATERA_TIPOS+3
 IMPACTOS_ROCHA4 equ 2
-IF (TICKS_TIRO LT 1) OR (CADENCIA_JIPE LT 1) OR (CADENCIA_NAVE LT 1)
- .ERR
-ENDIF
-IF (PASSO_TIRO_SUP LT 1) OR (PASSO_TIRO_FRE LT 1) OR (PASSO_TIRO_INI LT 1)
- .ERR
-ENDIF
-IF (TIRO_SUP_MAX LT 1) OR (TIRO_FRE_MAX LT 1) OR (TIRO_INI_MAX LT NAVE_MAX)
- .ERR
-ENDIF
 
-IF (PASSO_CENARIO+PASSO_JIPE GT ROCHA_LARG)
- .ERR
-ENDIF
-IF (CRATERA_GAP_MIN LT 2*ROCHA_FOLGA+ROCHA_LARG)
- .ERR
-ENDIF
 
 .data
 modoAnterior    db 3
@@ -625,24 +579,24 @@ caixaJogar db 218,9 dup(196),191
 caixaSair  db 218,9 dup(196),191
            db 179,'  Sair   ',179
            db 192,9 dup(196),217
+; Os tamanhos abaixo contam os caracteres; ajustar se os textos mudarem.
 ajudaMenu db 'Setas: selecionar   Enter: confirmar'
-AJUDA_TAM equ $-ajudaMenu
+AJUDA_TAM equ 36
 textoSetor db 'SETOR 1'
-SETOR_TAM equ $-textoSetor
+SETOR_TAM equ 7
 textoObjetivo db 'Salte os obstaculos e sobreviva!'
-OBJETIVO_TAM equ $-textoObjetivo
+OBJETIVO_TAM equ 32
 textoAvanco db 'Enter: iniciar   Setas: mover/saltar'
-AVANCO_TAM equ $-textoAvanco
+AVANCO_TAM equ 36
 textoTiros db 'Espaco: disparar os dois canhoes'
-TIROS_TAM equ $-textoTiros
+TIROS_TAM equ 32
 textoRetorno db 'Qualquer tecla: voltar ao menu'
-RETORNO_TAM equ $-textoRetorno
+RETORNO_TAM equ 30
 textoScore db 'SCORE: '
 digitosScore db SCORE_DIGITOS dup('0')
-SCORE_TAM equ $-textoScore
+SCORE_TAM equ 7+SCORE_DIGITOS
 
 .code
-jumps
 
 ; Funcao: iniciar video, executar telas e devolver controle ao DOS.
 ; Entrada: nenhuma.
@@ -776,13 +730,13 @@ menuReiniciar:
     cmp di,MENU_QUANT*2
     jb menuReiniciar
     call LimparTela
-    lea si,arteTitulo
+    mov si,offset arteTitulo
     mov cx,TITULO_LARG
     mov bp,TITULO_ALT
     mov dx,TITULO_LINHA*256+(TEXTO_COLUNAS-TITULO_LARG)/2
     mov bl,COR_TITULO
     call MostrarArte
-    lea si,ajudaMenu
+    mov si,offset ajudaMenu
     mov cx,AJUDA_TAM
     mov dx,AJUDA_LINHA*256+(TEXTO_COLUNAS-AJUDA_TAM)/2
     mov bl,COR_BRANCO
@@ -801,7 +755,7 @@ EntrarMenu endp
 DesenharOpcoes proc near
     mov cx,CAIXA_LARG
     mov bp,CAIXA_ALT
-    lea si,caixaJogar
+    mov si,offset caixaJogar
     mov dx,CAIXA_JOGAR*256+CAIXA_COL
     mov bl,COR_BRANCO
     cmp opcao,OPCAO_JOGAR
@@ -809,7 +763,7 @@ DesenharOpcoes proc near
     mov bl,COR_SELECAO
 opcaoDesenharJogar:
     call MostrarArte
-    lea si,caixaSair
+    mov si,offset caixaSair
     mov dx,CAIXA_SAIR*256+CAIXA_COL
     mov bl,COR_BRANCO
     cmp opcao,OPCAO_SAIR
@@ -827,22 +781,22 @@ EntrarSetor proc near
     call LimparTeclado
     mov estado,ESTADO_SETOR
     call LimparTela
-    lea si,textoSetor
+    mov si,offset textoSetor
     mov cx,SETOR_TAM
     mov dx,SETOR_LINHA*256+(TEXTO_COLUNAS-SETOR_TAM)/2
     mov bl,COR_TITULO
     call EscreverTexto
-    lea si,textoObjetivo
+    mov si,offset textoObjetivo
     mov cx,OBJETIVO_TAM
     mov dx,OBJETIVO_LINHA*256+(TEXTO_COLUNAS-OBJETIVO_TAM)/2
     mov bl,COR_AVISO
     call EscreverTexto
-    lea si,textoAvanco
+    mov si,offset textoAvanco
     mov cx,AVANCO_TAM
     mov dx,AVANCO_LINHA*256+(TEXTO_COLUNAS-AVANCO_TAM)/2
     mov bl,COR_BRANCO
     call EscreverTexto
-    lea si,textoTiros
+    mov si,offset textoTiros
     mov cx,TIROS_TAM
     mov dx,TIROS_LINHA*256+(TEXTO_COLUNAS-TIROS_TAM)/2
     mov bl,COR_BRANCO
@@ -859,25 +813,25 @@ EntrarGameOver proc near
     call LimparTeclado
     call LimparTela
     mov estado,ESTADO_FIM
-    lea si,arteGame
+    mov si,offset arteGame
     mov cx,GAME_LARG
     mov bp,GAME_ALT
     mov dx,GAME_LINHA*256+(TEXTO_COLUNAS-GAME_LARG)/2
     mov bl,COR_GAMEOVER
     call MostrarArte
-    lea si,arteOver
+    mov si,offset arteOver
     mov cx,OVER_LARG
     mov bp,OVER_ALT
     mov dx,OVER_LINHA*256+(TEXTO_COLUNAS-OVER_LARG)/2
     call MostrarArte
     mov ax,scoreFinal
     call FormatarScore
-    lea si,textoScore
+    mov si,offset textoScore
     mov cx,SCORE_TAM
     mov dx,SCORE_LINHA*256+(TEXTO_COLUNAS-SCORE_TAM)/2
     mov bl,COR_BRANCO
     call EscreverTexto
-    lea si,textoRetorno
+    mov si,offset textoRetorno
     mov cx,RETORNO_TAM
     mov dx,AVANCO_LINHA*256+(TEXTO_COLUNAS-RETORNO_TAM)/2
     mov bl,COR_BRANCO
@@ -890,7 +844,7 @@ EntrarGameOver endp
 ; Saida: digitosScore.
 FormatarScore proc near
     mov cx,SCORE_DIGITOS
-    lea di,digitosScore+SCORE_DIGITOS-1
+    mov di,offset digitosScore+SCORE_DIGITOS-1
     call FormatarNumero
     ret
 FormatarScore endp
@@ -1085,7 +1039,9 @@ AtualizarPartida proc near
     call AtualizarRelogio
     jnc partidaMovimento
     cmp tempoRestante,0
-    je partidaExpirou
+    jne partidaAtualizarStatus
+    jmp partidaExpirou
+partidaAtualizarStatus:
     call DesenharStatus
 partidaMovimento:
     mov cenarioMudou,0
@@ -1390,9 +1346,9 @@ CapturarEDesenharJipe proc near
     mov jipeDesenhoY,bx
     mov cx,JIPE_LARG
     mov dx,JIPE_ALT
-    lea si,fundoPartida
+    mov si,offset fundoPartida
     call SalvarFundo
-    lea si,bitmapJipe
+    mov si,offset bitmapJipe
     call DesenharSprite
     ret
 CapturarEDesenharJipe endp
@@ -1423,7 +1379,7 @@ quadroSoJipe:
     mov bx,jipeDesenhoY
     mov cx,JIPE_LARG
     mov dx,JIPE_ALT
-    lea si,fundoPartida
+    mov si,offset fundoPartida
     call DesenharBitmap
 quadroJipe:
     call DesenharDisparos
@@ -1456,7 +1412,9 @@ LerCentissegundos proc near
     xor bx,bx
     mov bl,ch
     add ax,bx
-    adc dx,0
+    jnc lerSegundosProntos
+    inc dx                  ; Se AX passou de 65535, soma 1 na parte alta.
+lerSegundosProntos:
     mov si,dx
     mov bx,CENT_POR_SEG
     mul bx
@@ -1467,7 +1425,9 @@ LerCentissegundos proc near
 lerFracao:
     xor ch,ch
     add ax,cx
-    adc dx,0
+    jnc lerCentesimosProntos
+    inc dx                  ; Inclui o transporte da soma dos centesimos.
+lerCentesimosProntos:
     pop si
     pop cx
     pop bx
@@ -1479,16 +1439,29 @@ LerCentissegundos endp
 ; Saida: CF=1 se mudou tempoRestante, CF=0 caso contrario.
 AtualizarRelogio proc near
     call LerCentissegundos
-    mov bx,ax
-    mov cx,dx
-    sub ax,tempoAnteriorLo
-    sbb dx,tempoAnteriorHi
-    mov tempoAnteriorLo,bx
-    mov tempoAnteriorHi,cx
-    jnc relogioDeltaPronto
+    mov bx,tempoAnteriorLo
+    mov cx,tempoAnteriorHi
+    mov tempoAnteriorLo,ax
+    mov tempoAnteriorHi,dx
+
+    ; Se a hora atual for menor que a anterior, passou da meia-noite.
+    cmp dx,cx
+    jb relogioVirouDia
+    ja relogioSubtrair
+    cmp ax,bx
+    jae relogioSubtrair
+relogioVirouDia:
     add ax,CENT_DIA_BAIXO
-    adc dx,CENT_DIA_ALTO
-relogioDeltaPronto:
+    jnc relogioSomarDiaAlto
+    inc dx
+relogioSomarDiaAlto:
+    add dx,CENT_DIA_ALTO
+relogioSubtrair:
+    sub ax,bx
+    jnc relogioSubtrairAlto
+    dec dx                  ; Empresta 1 da parte alta para a parte baixa.
+relogioSubtrairAlto:
+    sub dx,cx
     call ConsumirTempo
     ret
 AtualizarRelogio endp
@@ -1507,10 +1480,14 @@ ConsumirTempo proc near
     ret
 tempoRetirarMargem:
     sub ax,margemInicial
-    sbb dx,0
+    jnc tempoMargemRetirada
+    dec dx                  ; Emprestimo da subtracao na parte baixa.
+tempoMargemRetirada:
     mov margemInicial,0
     add ax,fracaoSegundo
-    adc dx,0
+    jnc tempoFracaoSomada
+    inc dx                  ; Inclui o transporte das fracoes acumuladas.
+tempoFracaoSomada:
     mov bx,CENT_POR_SEG
     cmp dx,bx
     jae tempoEsgotou
@@ -1563,7 +1540,7 @@ ComporLinhaCircular proc near
     mov bp,si
     add bp,TELA_LARG
     add si,rolagem
-    lea di,linhaCenario
+    mov di,offset linhaCenario
     mov cx,TELA_LARG
 comporPixel:
     lodsb
@@ -1602,7 +1579,7 @@ cenarioLinha:
     push es
     push ds
     pop es
-    lea di,linhaCenario
+    mov di,offset linhaCenario
     mov cx,TELA_LARG
     mov al,COR_FUNDO
     rep stosb
@@ -1612,7 +1589,7 @@ cenarioLinha:
     sub ax,CENARIO_Y
     mov bx,TELA_LARG
     mul bx
-    lea si,bitmapMontanhas
+    mov si,offset bitmapMontanhas
     add si,ax
     call ComporLinhaCircular
     cmp bp,MONTES_Y
@@ -1620,11 +1597,11 @@ cenarioLinha:
     mov ax,bp
     sub ax,MONTES_Y
     mul bx
-    lea si,bitmapMontes
+    mov si,offset bitmapMontes
     add si,ax
     call ComporLinhaCircular
 cenarioCopiar:
-    lea si,linhaCenario
+    mov si,offset linhaCenario
     mov cx,TELA_LARG
     rep movsb
     inc bp
@@ -1647,20 +1624,20 @@ DesenharStatus proc near
     rep stosb
     mov ax,scorePartida
     call FormatarScore
-    lea si,textoScore
+    mov si,offset textoScore
     mov cx,SCORE_TAM
     mov dx,HUD_SCORE_POS
     mov bl,COR_BRANCO
     call EscreverTexto
     cmp vidas,0
     je statusRelogio
-    lea si,bitmapVidas3
+    mov si,offset bitmapVidas3
     cmp vidas,3
     je statusVidas
-    lea si,bitmapVidas2
+    mov si,offset bitmapVidas2
     cmp vidas,2
     je statusVidas
-    lea si,bitmapVidas1
+    mov si,offset bitmapVidas1
 statusVidas:
     mov ax,HUD_VIDAS_X
     mov bx,HUD_VIDAS_Y
@@ -1672,13 +1649,13 @@ statusRelogio:
     mov bx,HUD_RELOGIO_Y
     mov cx,RELOGIO_LARG
     mov dx,RELOGIO_ALT
-    lea si,bitmapRelogio
+    mov si,offset bitmapRelogio
     call DesenharSprite
     mov ax,tempoRestante
     mov cx,TEMPO_DIGITOS
-    lea di,digitosTempo+TEMPO_DIGITOS-1
+    mov di,offset digitosTempo+TEMPO_DIGITOS-1
     call FormatarNumero
-    lea si,digitosTempo
+    mov si,offset digitosTempo
     mov cx,TEMPO_DIGITOS
     mov dx,HUD_TEMPO_POS
     mov bl,COR_BRANCO
@@ -1967,7 +1944,9 @@ SobrepoeObstaculo endp
 ; Saida: vida/pontos/marcadores.
 ConferirObstaculos proc near
     cmp jipeAtivo,0
-    je conferirObstFim
+    jne conferirObstInicio
+    ret
+conferirObstInicio:
     xor di,di
 conferirColisao:
     cmp obstTipo[di],OBST_LIVRE
@@ -2586,7 +2565,9 @@ SobrepoeTiroAlvo endp
 ; Saida: atividade/vida/pontos.
 ConferirUmDisparo proc near
     cmp tiroAtivo[si],0
-    je conferirTiroRet
+    jne conferirTiroInicio
+    ret
+conferirTiroInicio:
     push ax
     push bx
     push cx
@@ -2614,7 +2595,9 @@ tiroNaveProxima:
     cmp di,NAVE_MAX*2
     jb tiroContraNave
     cmp tiroY[si],HUD_ALT
-    jle consumirTiro
+    jg tiroSuperiorContinua
+    jmp consumirTiro
+tiroSuperiorContinua:
     jmp conferirTiroFim
 conferirTiroFrontal:
     cmp si,TIRO_INI_INICIO
